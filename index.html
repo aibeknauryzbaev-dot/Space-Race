@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ғарыш жарысы - Space Race</title>
+    <!-- Tailwind CSS for rapid UI styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for modern rounded typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Nunito', 'sans-serif'],
+                    },
+                    colors: {
+                        spaceBg: '#0b0f19',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: linear-gradient(to bottom, #02010a, #0b0f19, #1a1b41);
+            color: white;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* Background Stars Animation */
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            animation: twinkle var(--duration) infinite alternate ease-in-out;
+            opacity: 0.5;
+        }
+        @keyframes twinkle {
+            0% { opacity: 0.2; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1.2) translateY(-20px); text-shadow: 0 0 10px white; }
+        }
+
+        /* Planets (CSS Shapes) */
+        .planet {
+            position: absolute;
+            border-radius: 50%;
+            z-index: 0;
+            opacity: 0.6;
+            animation: float 10s infinite ease-in-out alternate;
+        }
+        .planet-1 { width: 120px; height: 120px; background: radial-gradient(circle at 30% 30%, #ff9a9e, #fecfef); top: 15%; left: 10%; box-shadow: 0 0 40px #ff9a9e; }
+        .planet-2 { width: 80px; height: 80px; background: radial-gradient(circle at 30% 30%, #a1c4fd, #c2e9fb); bottom: 20%; right: 15%; box-shadow: 0 0 40px #a1c4fd; }
+
+        @keyframes float {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-30px); }
+        }
+
+        /* Avatar Transitions */
+        .avatar {
+            transition: bottom 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 10;
+        }
+
+        /* Shake Animation for Incorrect Answers */
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            20% { transform: translateX(-10px); }
+            40% { transform: translateX(10px); }
+            60% { transform: translateX(-10px); }
+            80% { transform: translateX(10px); }
+            100% { transform: translateX(0); }
+        }
+        .shake {
+            animation: shake 0.4s ease-in-out;
+            background-color: rgba(255, 0, 0, 0.15) !important;
+        }
+
+        /* Confetti Animation */
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            animation: fall linear forwards;
+            z-index: 50;
+        }
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(720deg); }
+        }
+
+        /* Highlight Correct/Incorrect Answer */
+        .flash-correct {
+            background-color: rgba(74, 222, 128, 0.4) !important;
+            border-color: #4ade80 !important;
+            box-shadow: 0 0 30px #4ade80;
+            transform: scale(1.05);
+            transition: all 0.2s;
+        }
+        .flash-wrong {
+            background-color: rgba(239, 68, 68, 0.4) !important;
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 30px #ef4444;
+            transform: scale(0.95);
+            transition: all 0.2s;
+        }
+        
+        /* Interactive Board Dashboard styling */
+        .dashboard {
+            height: 38%;
+            min-height: 240px;
+        }
+        .track-area {
+            height: 62%;
+        }
+
+        /* Custom Scrollbar for Setup Screen */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.1); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 4px; }
+    </style>
+</head>
+<body class="w-full h-screen relative flex items-center justify-center font-sans text-white">
+
+    <!-- Deep Space Background Elements -->
+    <div id="stars-container" class="absolute inset-0 pointer-events-none z-0"></div>
+    <div class="planet planet-1 pointer-events-none"></div>
+    <div class="planet planet-2 pointer-events-none"></div>
+
+    <!-- GAME SETUP SCREEN (MODAL) -->
+    <div id="setup-screen" class="absolute inset-0 bg-spaceBg/95 backdrop-blur-md z-50 flex flex-col items-center justify-center">
+        <div class="bg-white/10 border border-white/20 p-8 md:p-12 rounded-3xl shadow-[0_0_50px_rgba(0,0,0,0.5)] max-w-2xl w-11/12">
+            <h1 class="text-4xl md:text-5xl font-black mb-8 text-center text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 drop-shadow-[0_0_15px_rgba(168,85,247,0.6)]">Ғарыш Жарысы</h1>
+            
+            <div class="mb-8">
+                <p class="text-xl font-bold mb-4 text-center">Ойыншылар санын таңдаңыз:</p>
+                <div class="flex justify-center gap-4">
+                    <button onclick="setPlayerCount(2)" id="btn-count-2" class="count-btn bg-blue-600 hover:bg-blue-500 border-2 border-blue-400 text-2xl font-black w-16 h-16 rounded-2xl transition-all shadow-[0_0_15px_rgba(59,130,246,0.5)]">2</button>
+                    <button onclick="setPlayerCount(3)" id="btn-count-3" class="count-btn bg-white/10 hover:bg-white/20 border-2 border-white/20 text-2xl font-black w-16 h-16 rounded-2xl transition-all">3</button>
+                    <button onclick="setPlayerCount(4)" id="btn-count-4" class="count-btn bg-white/10 hover:bg-white/20 border-2 border-white/20 text-2xl font-black w-16 h-16 rounded-2xl transition-all">4</button>
+                </div>
+            </div>
+
+            <div id="player-names-container" class="flex flex-col gap-4 mb-8">
+                <!-- Name inputs injected here via JS -->
+            </div>
+
+            <button onclick="startGame()" class="w-full py-4 bg-gradient-to-r from-green-400 to-emerald-600 rounded-2xl text-2xl font-black hover:scale-[1.02] active:scale-[0.98] transition-all shadow-[0_0_20px_rgba(52,211,153,0.5)]">
+                Жарысты Бастау 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN GAME BOARD (Dynamically Filled) -->
+    <div id="game-tracks-container" class="w-full h-full flex absolute inset-0 z-10 hidden">
+        <!-- Tracks are injected here -->
+    </div>
+
+    <!-- Win Screen -->
+    <div id="win-screen" class="absolute inset-0 bg-black/80 backdrop-blur-sm z-40 hidden flex-col items-center justify-center text-center px-4">
+        <h1 class="text-6xl md:text-9xl font-black mb-4 uppercase tracking-widest animate-pulse" id="winner-text">Жеңіс!</h1>
+        <p class="text-3xl md:text-5xl font-bold mb-12 text-gray-300" id="winner-subtext">Ойыншы жеңді</p>
+        <button onclick="showSetupScreen()" class="pointer-events-auto px-8 py-4 bg-white text-black font-black text-2xl rounded-full hover:scale-110 hover:shadow-[0_0_30px_rgba(255,255,255,0.8)] transition-all duration-300">
+            Жаңа ойын бастау
+        </button>
+    </div>
+
+    <script>
+        // --- Expanded Game Data ---
+        const allQuestions = [
+            { q: "Жер Күннен санағанда нешінші ғаламшар?", options: ["Бірінші", "Екінші", "Үшінші", "Төртінші"], correct: 2 },
+            { q: "Юпитердің ішіне қалған неше ғаламшар сыйып кетеді?", options: ["Бес", "Алты", "Жеті", "Сегіз"], correct: 3 },
+            { q: "Жүз, мың, миллион - қандай сан есімдер?", options: ["Реттік", "Есептік", "Жинақтық", "Топтық"], correct: 1 },
+            { q: "Ең үлкен ғаламшар?", options: ["Жер", "Марс", "Юпитер", "Сатурн"], correct: 2 },
+            { q: "Бесінші, оныншы сөздерінің жұрнағы қайсы?", options: ["-ншы, -нші", "-ыншы, -інші", "-ау, -еу", "-дан, -ден"], correct: 1 },
+            { q: "Қандай сан есім заттың ретін білдіреді?", options: ["Есептік", "Бөлшектік", "Реттік", "Топтық"], correct: 2 },
+            { q: "Күн жүйесінде неше ғаламшар бар?", options: ["Жеті", "Сегіз", "Тоғыз", "Он"], correct: 1 },
+            { q: "«Алты» сөзі қандай сан есім?", options: ["Реттік", "Есептік", "Жинақтық", "Бөлшектік"], correct: 1 },
+            { q: "Марс нешінші ғаламшар?", options: ["Екінші", "Үшінші", "Төртінші", "Бесінші"], correct: 2 },
+            { q: "Екі-екіден, бес-бестен - бұл қандай сан есім?", options: ["Топтық", "Жинақтық", "Есептік", "Реттік"], correct: 0 },
+            { q: "Қай ғаламшардың сақинасы бар?", options: ["Жер", "Шолпан", "Меркурий", "Сатурн"], correct: 3 },
+            { q: "«Жарты», «ширек» қандай сан есімге жатады?", options: ["Топтық", "Жинақтық", "Бөлшектік", "Есептік"], correct: 2 },
+            { q: "Айдағы алғашқы адам кім?", options: ["Ю. Гагарин", "Н. Армстронг", "Т. Әубәкіров", "А. Эйнштейн"], correct: 1 },
+            { q: "«Алты-алтыдан» қандай сан есім?", options: ["Реттік", "Топтық", "Есептік", "Жинақтық"], correct: 1 },
+            { q: "Күнге ең жақын ғаламшар?", options: ["Жер", "Шолпан", "Меркурий", "Марс"], correct: 2 }
+        ];
+
+        // --- Player Configurations ---
+        const playerStyles = [
+            { color: '#ff4d4d', name: 'Ойыншы 1', avatar: '🚀' }, // Red
+            { color: '#4da6ff', name: 'Ойыншы 2', avatar: '🛸' }, // Blue
+            { color: '#4ade80', name: 'Ойыншы 3', avatar: '🛰️' }, // Green
+            { color: '#facc15', name: 'Ойыншы 4', avatar: '☄️' }  // Yellow
+        ];
+
+        // --- Game State ---
+        let numPlayers = 2;
+        let playerNames = [];
+        let playerQuestions = [];
+        let scores = [];
+        let qIndices = [];
+        let isProcessing = [];
+        const WIN_SCORE = 7;
+
+        // --- Initial Setup Flow ---
+        function initStars() {
+            const container = document.getElementById('stars-container');
+            container.innerHTML = '';
+            for (let i = 0; i < 150; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 3 + 1;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 100}%`;
+                star.style.setProperty('--duration', `${Math.random() * 3 + 1}s`);
+                container.appendChild(star);
+            }
+        }
+
+        function setPlayerCount(count) {
+            numPlayers = count;
+            
+            // Update Buttons styling
+            document.querySelectorAll('.count-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'border-blue-400', 'shadow-[0_0_15px_rgba(59,130,246,0.5)]');
+                btn.classList.add('bg-white/10', 'border-white/20');
+            });
+            const activeBtn = document.getElementById(`btn-count-${count}`);
+            activeBtn.classList.remove('bg-white/10', 'border-white/20');
+            activeBtn.classList.add('bg-blue-600', 'border-blue-400', 'shadow-[0_0_15px_rgba(59,130,246,0.5)]');
+
+            renderNameInputs();
+        }
+
+        function renderNameInputs() {
+            const container = document.getElementById('player-names-container');
+            container.innerHTML = '';
+            
+            for(let i = 0; i < numPlayers; i++) {
+                const style = playerStyles[i];
+                const inputHtml = `
+                    <div class="flex items-center bg-black/30 rounded-xl p-2 border border-white/10">
+                        <span class="text-3xl mx-3" style="text-shadow: 0 0 10px ${style.color}">${style.avatar}</span>
+                        <input type="text" id="name-input-${i}" placeholder="${style.name}" class="bg-transparent text-xl font-bold text-white outline-none w-full p-2" maxlength="15">
+                    </div>
+                `;
+                container.innerHTML += inputHtml;
+            }
+        }
+
+        function showSetupScreen() {
+            document.getElementById('setup-screen').classList.remove('hidden');
+            document.getElementById('game-tracks-container').classList.add('hidden');
+            document.getElementById('win-screen').classList.add('hidden');
+            document.getElementById('win-screen').classList.remove('flex');
+            setPlayerCount(numPlayers); // Re-render inputs
+        }
+
+        function startGame() {
+            // Read Names
+            playerNames = [];
+            for(let i = 0; i < numPlayers; i++) {
+                const inputVal = document.getElementById(`name-input-${i}`).value.trim();
+                playerNames.push(inputVal !== '' ? inputVal : playerStyles[i].name);
+            }
+
+            // Hide setup, show game
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('game-tracks-container').classList.remove('hidden');
+
+            // Initialize Game Arrays
+            scores = new Array(numPlayers).fill(0);
+            qIndices = new Array(numPlayers).fill(0);
+            isProcessing = new Array(numPlayers).fill(false);
+            playerQuestions = [];
+            
+            for(let i = 0; i < numPlayers; i++) {
+                playerQuestions.push(shuffle([...allQuestions]));
+            }
+
+            generateGameBoard();
+        }
+
+        function generateGameBoard() {
+            const container = document.getElementById('game-tracks-container');
+            container.innerHTML = '';
+            
+            // Calculate width class
+            const widthClass = numPlayers === 2 ? 'w-1/2' : numPlayers === 3 ? 'w-1/3' : 'w-1/4';
+            // Adjust text sizes based on player count to fit screens
+            const btnTextClass = numPlayers >= 3 ? 'text-xs md:text-sm lg:text-lg p-1 md:p-2' : 'text-sm md:text-xl p-2 md:p-3';
+            const qTextClass = numPlayers >= 3 ? 'text-base md:text-lg lg:text-xl' : 'text-lg md:text-2xl';
+
+            for(let i = 0; i < numPlayers; i++) {
+                const style = playerStyles[i];
+                const borderRight = i < numPlayers - 1 ? 'border-r-2 border-white/10' : '';
+                
+                const trackHTML = `
+                <div id="track-p${i}" class="${widthClass} h-full ${borderRight} relative flex flex-col transition-colors duration-300">
+                    <!-- Track Area -->
+                    <div class="track-area relative w-full flex flex-col items-center justify-end overflow-visible">
+                        <div class="absolute top-4 text-4xl md:text-6xl drop-shadow-[0_0_20px_rgba(255,255,255,0.8)] z-10">🌕</div>
+                        <div id="avatar-p${i}" class="avatar absolute text-5xl md:text-7xl" style="bottom: 0%; text-shadow: 0 0 20px ${style.color}">${style.avatar}</div>
+                    </div>
+                    
+                    <!-- Player Dashboard -->
+                    <div class="dashboard w-full bg-gray-900/80 backdrop-blur-md p-2 md:p-4 flex flex-col items-center justify-between z-20 shadow-[0_-10px_30px_rgba(0,0,0,0.5)]" style="border-top: 4px solid ${style.color}">
+                        <div class="flex flex-col md:flex-row items-center justify-between w-full mb-1 px-1">
+                            <span class="text-sm md:text-xl font-black uppercase tracking-wider truncate w-full md:w-auto text-center md:text-left" style="color: ${style.color}; text-shadow: 0 0 10px ${style.color}">${playerNames[i]}</span>
+                            <span class="text-white/80 text-xs md:text-base font-bold whitespace-nowrap mt-1 md:mt-0"><span id="score-p${i}" class="text-white">0</span>/${WIN_SCORE}</span>
+                        </div>
+                        <h2 id="q-text-p${i}" class="${qTextClass} font-bold text-center h-16 md:h-20 flex items-center justify-center w-full leading-tight px-1" style="text-shadow: 0 0 10px rgba(255,255,255,0.5)">Сұрақ...</h2>
+                        <div class="grid grid-cols-2 gap-1 md:gap-2 w-full max-w-xl mt-1 flex-grow">
+                            <button onclick="checkAnswer(${i}, 0)" id="p${i}-opt-0" class="bg-white/10 border border-white/20 rounded-xl ${btnTextClass} font-bold hover:bg-white/20 active:scale-95 transition-all text-white shadow-lg leading-tight">1</button>
+                            <button onclick="checkAnswer(${i}, 1)" id="p${i}-opt-1" class="bg-white/10 border border-white/20 rounded-xl ${btnTextClass} font-bold hover:bg-white/20 active:scale-95 transition-all text-white shadow-lg leading-tight">2</button>
+                            <button onclick="checkAnswer(${i}, 2)" id="p${i}-opt-2" class="bg-white/10 border border-white/20 rounded-xl ${btnTextClass} font-bold hover:bg-white/20 active:scale-95 transition-all text-white shadow-lg leading-tight">3</button>
+                            <button onclick="checkAnswer(${i}, 3)" id="p${i}-opt-3" class="bg-white/10 border border-white/20 rounded-xl ${btnTextClass} font-bold hover:bg-white/20 active:scale-95 transition-all text-white shadow-lg leading-tight">4</button>
+                        </div>
+                    </div>
+                </div>`;
+                
+                container.innerHTML += trackHTML;
+            }
+
+            // Load initial questions for all players
+            for(let i = 0; i < numPlayers; i++) {
+                loadPlayerQuestion(i);
+            }
+        }
+
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex > 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function loadPlayerQuestion(playerIndex) {
+            const qArray = playerQuestions[playerIndex];
+            const qIndex = qIndices[playerIndex];
+            const q = qArray[qIndex % qArray.length];
+            
+            document.getElementById(`q-text-p${playerIndex}`).innerText = q.q;
+
+            for (let i = 0; i < 4; i++) {
+                const btn = document.getElementById(`p${playerIndex}-opt-${i}`);
+                btn.innerText = q.options[i];
+                // Reset styling
+                btn.className = btn.className.replace(/flash-correct|flash-wrong/g, '').trim();
+            }
+
+            isProcessing[playerIndex] = false;
+        }
+
+        function updateProgress() {
+            const step = 80 / WIN_SCORE; // Avatars go from bottom 0% to 80%
+
+            for(let i = 0; i < numPlayers; i++) {
+                document.getElementById(`score-p${i}`).innerText = scores[i];
+                document.getElementById(`avatar-p${i}`).style.bottom = `${scores[i] * step}%`;
+            }
+        }
+
+        // --- Interaction Logic ---
+        function checkAnswer(playerIndex, choice) {
+            if (isProcessing[playerIndex]) return;
+            
+            // Check if anyone has won already
+            if (scores.some(s => s >= WIN_SCORE)) return;
+
+            isProcessing[playerIndex] = true;
+
+            const qArray = playerQuestions[playerIndex];
+            const qIndex = qIndices[playerIndex];
+            const q = qArray[qIndex % qArray.length];
+            const btn = document.getElementById(`p${playerIndex}-opt-${choice}`);
+
+            if (q.correct === choice) {
+                // CORRECT
+                btn.classList.add('flash-correct');
+                scores[playerIndex]++;
+                updateProgress();
+
+                if (scores[playerIndex] >= WIN_SCORE) {
+                    setTimeout(() => triggerWin(playerIndex), 600);
+                } else {
+                    setTimeout(() => {
+                        qIndices[playerIndex]++;
+                        loadPlayerQuestion(playerIndex);
+                    }, 500);
+                }
+            } else {
+                // INCORRECT
+                btn.classList.add('flash-wrong');
+                shakeTrack(playerIndex);
+                
+                setTimeout(() => {
+                    btn.classList.remove('flash-wrong');
+                    isProcessing[playerIndex] = false;
+                }, 400);
+            }
+        }
+
+        function shakeTrack(playerIndex) {
+            const track = document.getElementById(`track-p${playerIndex}`);
+            track.classList.remove('shake');
+            void track.offsetWidth; 
+            track.classList.add('shake');
+            setTimeout(() => track.classList.remove('shake'), 400);
+        }
+
+        // --- Win Logic ---
+        function triggerWin(playerIndex) {
+            const style = playerStyles[playerIndex];
+            const name = playerNames[playerIndex];
+            
+            const winScreen = document.getElementById('win-screen');
+            winScreen.classList.remove('hidden');
+            winScreen.classList.add('flex');
+            
+            const wText = document.getElementById('winner-text');
+            wText.style.color = style.color;
+            wText.style.textShadow = `0 0 20px ${style.color}, 0 0 40px ${style.color}`;
+            
+            document.getElementById('winner-subtext').innerHTML = `${style.avatar} <b>${name}</b> жеңіске жетті!`;
+            
+            createConfetti(style.color);
+        }
+
+        function createConfetti(winnerColor) {
+            document.querySelectorAll('.confetti').forEach(e => e.remove());
+            const colors = [winnerColor, '#ffffff', winnerColor, '#facc15'];
+            for (let i = 0; i < 150; i++) {
+                const conf = document.createElement('div');
+                conf.className = 'confetti';
+                conf.style.left = `${Math.random() * 100}vw`;
+                conf.style.top = `-10px`;
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.animationDuration = `${Math.random() * 3 + 2}s`;
+                conf.style.animationDelay = `${Math.random() * 2}s`;
+                if (Math.random() > 0.5) conf.style.borderRadius = '50%';
+                document.body.appendChild(conf);
+            }
+        }
+
+        // Start App
+        window.onload = () => {
+            initStars();
+            showSetupScreen();
+        };
+    </script>
+</body>
+</html>
